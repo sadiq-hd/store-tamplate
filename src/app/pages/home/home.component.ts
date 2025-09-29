@@ -16,18 +16,23 @@ import { ProductCardComponent } from '../../components/product-card/product-card
 })
 export class HomeComponent implements OnInit {
   products: Product[] = [];
-  cart: { [key: string]: number } = {}; // للتوافق مع ProductCard الحالي
+  cart: { [key: string]: number } = {};
 
   constructor(
     private productService: ProductService,
     private cartService: CartService
   ) {}
 
-  ngOnInit() {
-    this.products = this.productService.getProducts();
-    if (!this.products.length) this.loadInitialProducts();
+  async ngOnInit() {
+    // تحميل المنتجات من Firebase
+    this.products = await this.productService.getProducts();
     
-    // مراقبة تغييرات السلة لتحديث عرض الكميات
+    // إذا ما فيه منتجات، نضيف منتجات تجريبية
+    if (!this.products.length) {
+      await this.loadInitialProducts();
+    }
+    
+    // مراقبة تغييرات السلة
     this.cartService.cartItems$.subscribe(items => {
       this.cart = {};
       items.forEach(item => {
@@ -36,7 +41,7 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  loadInitialProducts() {
+  async loadInitialProducts() {
     const defaultProducts: Product[] = [
       { id: '1', name: 'ورق عنب عادي', category: 'ورق عنب', price: 35, imageBase64: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZTVmN2ZhIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMjZweCIgZmlsbD0iIzY2NzA4NSI+MjAweDIwMDwvdGV4dD48L3N2Zz4=' },
       { id: '2', name: 'ورق عنب سبايسي', category: 'ورق عنب', price: 38, imageBase64: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMjZweCIgZmlsbD0iIzY2NzA4NSI+MjAweDIwMDwvdGV4dD48L3N2Zz4=' },
@@ -46,8 +51,14 @@ export class HomeComponent implements OnInit {
       { id: '6', name: 'سينابون لوتس', category: 'سينابون', price: 32, imageBase64: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZmJmNGU2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMjZweCIgZmlsbD0iIzkyNTIwZSI+MjAweDIwMDwvdGV4dD48L3N2Zz4=' },
       { id: '7', name: 'سينابون كراميل', category: 'سينابون', price: 28, imageBase64: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZmVmN2NkIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMjZweCIgZmlsbD0iIzkyNTIwZSI+MjAweDIwMDwvdGV4dD48L3N2Zz4=' },
     ];
-    defaultProducts.forEach(p => this.productService.saveProduct(p));
-    this.products = this.productService.getProducts();
+    
+    // حفظ المنتجات التجريبية في Firebase
+    for (const product of defaultProducts) {
+      await this.productService.saveProduct(product);
+    }
+    
+    // إعادة تحميل المنتجات
+    this.products = await this.productService.getProducts();
   }
 
   getCategoryList(category: 'ورق عنب' | 'سينابون') {
@@ -65,7 +76,6 @@ export class HomeComponent implements OnInit {
     this.cartService.decreaseQuantity(id);
   }
 
-  // للتوافق مع الزر العائم
   getTotal(): number {
     return this.cartService.getTotalPrice();
   }

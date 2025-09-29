@@ -5,11 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { ProductService } from '../../services/product.service';
 import { Product } from '../../models/product';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { AdminProductCardComponent } from '../../components/admin-product-card/admin-product-card.component';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent],
+  imports: [CommonModule, FormsModule, NavbarComponent, AdminProductCardComponent],
   templateUrl: './admin.component.html'
 })
 export class AdminComponent implements OnInit {
@@ -38,12 +39,10 @@ export class AdminComponent implements OnInit {
     this.loadProducts();
   }
 
-  // Load all products
-  loadProducts() {
-    this.products = this.productService.getProducts();
+  async loadProducts() {
+    this.products = await this.productService.getProducts();
   }
 
-  // Get filtered products based on selected category
   get filteredProducts(): Product[] {
     if (!this.selectedCategory) {
       return this.products;
@@ -51,17 +50,14 @@ export class AdminComponent implements OnInit {
     return this.products.filter(p => p.category === this.selectedCategory);
   }
 
-  // Handle image selection
   onImageSelected(event: any) {
     const file = event.target.files[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith('image/')) {
         alert('يرجى اختيار ملف صورة صحيح');
         return;
       }
 
-      // Validate file size (10MB max)
       if (file.size > 10 * 1024 * 1024) {
         alert('حجم الصورة يجب أن يكون أقل من 10 ميجابايت');
         return;
@@ -76,34 +72,40 @@ export class AdminComponent implements OnInit {
     }
   }
 
-  // Remove selected image
   removeImage() {
     this.preview = '';
     this.newProduct.imageBase64 = '';
   }
 
-  // Form validation
   isFormValid(): boolean {
-    return !!(
-      this.newProduct.name?.trim() &&
-      this.newProduct.price &&
-      this.newProduct.price > 0 &&
-      this.newProduct.category &&
-      this.newProduct.imageBase64
-    );
+    const hasName = !!this.newProduct.name?.trim();
+    const hasCategory = !!this.newProduct.category;
+    const hasImage = !!this.newProduct.imageBase64;
+    const hasOriginalPrice = !!this.newProduct.originalPrice && this.newProduct.originalPrice > 0;
+    
+    // إذا كان هناك سعر بعد الخصم، يجب أن يكون أقل من السعر الأصلي
+    const validDiscountPrice = !this.newProduct.price || 
+                               (this.newProduct.price > 0 && 
+                                (!this.newProduct.originalPrice || this.newProduct.price <= this.newProduct.originalPrice));
+    
+    return hasName && hasCategory && hasImage && hasOriginalPrice && validDiscountPrice;
   }
 
-  // Save product
-  saveProduct() {
+  async saveProduct() {
     if (!this.isFormValid()) {
       alert('يرجى ملء جميع الحقول المطلوبة');
       return;
     }
 
+    // إذا لم يتم إدخال سعر بعد الخصم، استخدم السعر الأصلي
+    const finalPrice = this.newProduct.price && this.newProduct.price > 0 
+      ? this.newProduct.price 
+      : this.newProduct.originalPrice!;
+
     const product: Product = {
       id: this.isEditing ? this.editingProductId : this.generateId(),
       name: this.newProduct.name!.trim(),
-      price: this.newProduct.price!,
+      price: finalPrice,
       category: this.newProduct.category! as 'ورق عنب' | 'سينابون',
       imageBase64: this.newProduct.imageBase64!,
       description: this.newProduct.description?.trim() || undefined,
@@ -115,11 +117,10 @@ export class AdminComponent implements OnInit {
     };
 
     try {
-      this.productService.saveProduct(product);
-      this.loadProducts();
+      await this.productService.saveProduct(product);
+      await this.loadProducts();
       this.resetForm();
       
-      // Success message with details
       let message = this.isEditing ? 'تم تحديث المنتج بنجاح!' : 'تم حفظ المنتج بنجاح!';
       if (product.originalPrice && product.originalPrice > product.price) {
         const discount = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
@@ -135,25 +136,21 @@ export class AdminComponent implements OnInit {
     }
   }
 
-  // Edit product
   editProduct(product: Product) {
     this.isEditing = true;
     this.editingProductId = product.id;
     this.newProduct = { ...product };
     this.preview = product.imageBase64;
     
-    // Scroll to form
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // Cancel editing
   cancelEdit() {
     this.isEditing = false;
     this.editingProductId = '';
     this.resetForm();
   }
 
-  // Calculate discount percentage for preview
   calculateDiscountPercentage(): number {
     if (!this.newProduct.originalPrice || !this.newProduct.price || 
         this.newProduct.originalPrice <= this.newProduct.price) {
@@ -164,22 +161,10 @@ export class AdminComponent implements OnInit {
     return Math.round((discount / this.newProduct.originalPrice) * 100);
   }
 
-  // Get discount percentage for existing product
-  getProductDiscountPercentage(product: Product): number {
-    if (!product.originalPrice || product.originalPrice <= product.price) {
-      return 0;
-    }
-    
-    const discount = product.originalPrice - product.price;
-    return Math.round((discount / product.originalPrice) * 100);
-  }
-
-  // Generate unique ID
   private generateId(): string {
     return Date.now().toString() + Math.random().toString(36).substr(2, 9);
   }
 
-  // Reset form
   resetForm() {
     this.isEditing = false;
     this.editingProductId = '';
@@ -198,7 +183,6 @@ export class AdminComponent implements OnInit {
     this.preview = '';
   }
 
-  // Confirm delete with better UX
   confirmDelete(product: Product) {
     const confirmed = confirm(`هل أنت متأكد من حذف "${product.name}"؟\n\nهذا الإجراء لا يمكن التراجع عنه.`);
     
@@ -207,13 +191,11 @@ export class AdminComponent implements OnInit {
     }
   }
 
-  // Delete product
-  deleteProduct(id: string) {
+  async deleteProduct(id: string) {
     try {
-      this.productService.deleteProduct(id);
-      this.loadProducts();
+      await this.productService.deleteProduct(id);
+      await this.loadProducts();
       
-      // Success message
       alert('تم حذف المنتج بنجاح');
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -221,7 +203,6 @@ export class AdminComponent implements OnInit {
     }
   }
 
-  // Get products count by category
   getProductCount(category: string): number {
     return this.products.filter(p => p.category === category).length;
   }
