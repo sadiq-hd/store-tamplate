@@ -1,0 +1,87 @@
+<app-navbar></app-navbar>
+
+<div class="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-white p-3 sm:p-4">
+  <!-- Banner -->
+  <div class="text-center py-4 sm:py-6">
+    <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent animate-pulse">
+       ورق عنب و سينابون مصنوع بكل حب 
+    </h1>
+    <p class="text-gray-600 mt-2 text-sm sm:text-base">اطلب الحين بكل سهولة</p>
+    <div class="w-24 h-1 bg-gradient-to-r from-pink-500 to-purple-500 mx-auto mt-3 rounded-full"></div>
+  </div>
+
+  <!-- ورق عنب -->
+  <div class="mb-8 sm:mb-10">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl sm:text-2xl font-bold text-green-700 flex items-center gap-2">
+        <span class="text-2xl">🍃</span>
+        ورق عنب
+      </h2>
+      <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+        <span class="text-green-600 text-xl">🍃</span>
+      </div>
+    </div>
+    
+    <!-- Horizontal scrollable container -->
+    <div class="overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-pink-500 scrollbar-track-gray-100">
+      <div class="flex gap-3 sm:gap-4 min-w-max px-1">
+        <div 
+          *ngFor="let product of getCategoryList('ورق عنب')" 
+          class="flex-shrink-0 w-44 sm:w-48 md:w-52 transform transition-transform duration-300 hover:scale-105">
+          <app-product-card
+            [product]="product"
+            [qty]="cart[product.id] || 0"
+            (add)="addToCart($event)"
+            (remove)="removeFromCart($event)"
+          ></app-product-card>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- سينابون -->
+  <div class="mb-8 sm:mb-10">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl sm:text-2xl font-bold text-amber-700 flex items-center gap-2">
+        <span class="text-2xl">🍩</span>
+        سينابون
+      </h2>
+      <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
+        <span class="text-amber-600 text-xl">🍩</span>
+      </div>
+    </div>
+    
+    <!-- Horizontal scrollable container -->
+    <div class="overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-pink-500 scrollbar-track-gray-100">
+      <div class="flex gap-3 sm:gap-4 min-w-max px-1">
+        <div 
+          *ngFor="let product of getCategoryList('سينابون')" 
+          class="flex-shrink-0 w-44 sm:w-48 md:w-52 transform transition-transform duration-300 hover:scale-105">
+          <app-product-card
+            [product]="product"
+            [qty]="cart[product.id] || 0"
+            (add)="addToCart($event)"
+            (remove)="removeFromCart($event)"
+          ></app-product-card>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Cart Button (يظهر فقط عند وجود منتجات) -->
+  <div *ngIf="hasItemsInCart()" class="fixed bottom-4 left-4 right-4 flex justify-center z-50">
+    <a 
+      routerLink="/cart"
+      class="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white px-4 sm:px-6 py-3 rounded-full shadow-lg hover:shadow-xl text-sm sm:text-base font-semibold transition-all duration-300 transform hover:scale-105 active:scale-95 flex items-center gap-2 max-w-sm w-full">
+      
+      <!-- Cart Icon -->
+      <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.5 6M7 13l-1.5 6m0 0h9M7 19v-6m10 6v-6"></path>
+      </svg>
+      
+      <span class="truncate">
+        مراجعة السلة ({{ getTotalCartItems() }} منتج - {{ getTotal() }} ريال)
+      </span>
+    </a>
+  </div>
+</div>
